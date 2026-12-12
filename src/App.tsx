@@ -27,6 +27,7 @@ import {
 } from 'lucide-react';
 import { cn } from './lib/utils';
 import { generateComposedImage, ImageInput } from './services/geminiService';
+import { generateWithSpark } from './services/sparkService';
 
 // --- Types ---
 
@@ -159,6 +160,8 @@ export default function App() {
   const [isGenerating, setIsGenerating] = useState(false);
   const [generatedImage, setGeneratedImage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [provider, setProvider] = useState<'spark' | 'gemini'>('spark');
+  const [statusMessage, setStatusMessage] = useState<string | null>(null);
 
   const handleUpload = (key: keyof UploadState) => (img: ImageInput) => {
     setUploads(prev => ({ ...prev, [key]: img }));
@@ -175,11 +178,12 @@ export default function App() {
     }
 
     setIsGenerating(true);
+    setStatusMessage(null);
     setError(null);
     setGeneratedImage(null);
 
     try {
-      const result = await generateComposedImage({
+      const params = {
         subjectType,
         subjectImage: uploads.subject,
         environmentImage: uploads.environment,
@@ -188,7 +192,10 @@ export default function App() {
         clothingImage: uploads.clothing || undefined,
         refinementPrompt: prompt,
         aspectRatio
-      });
+      };
+      const result = provider === 'spark'
+        ? await generateWithSpark(params, setStatusMessage)
+        : await generateComposedImage(params);
       setGeneratedImage(result);
     } catch (err: any) {
       console.error(err);
@@ -349,6 +356,40 @@ export default function App() {
             placeholder="Ex: Adicione luz volumétrica, torne as cores mais quentes..."
             className="w-full h-24 bg-zinc-900/50 border border-zinc-800 rounded-xl p-4 text-sm focus:outline-none focus:border-neon-green/50 transition-all resize-none"
           />
+        </section>
+
+        {/* Provider Selection */}
+        <section className="space-y-4">
+          <h2 className="text-xs font-mono uppercase tracking-widest text-zinc-500">05. Motor de Geracao</h2>
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              onClick={() => setProvider('spark')}
+              className={cn(
+                "p-3 rounded-xl border text-left transition-all",
+                provider === 'spark'
+                  ? "border-neon-green bg-neon-green/10 text-neon-green"
+                  : "border-zinc-800 bg-zinc-900/40 text-zinc-500 hover:border-zinc-700"
+              )}
+            >
+              <span className="block text-xs font-bold uppercase">Spark</span>
+              <span className="block text-[10px] opacity-70 mt-1">Sem chave. Fila local processada pelo Spark.</span>
+            </button>
+            <button
+              onClick={() => setProvider('gemini')}
+              className={cn(
+                "p-3 rounded-xl border text-left transition-all",
+                provider === 'gemini'
+                  ? "border-neon-green bg-neon-green/10 text-neon-green"
+                  : "border-zinc-800 bg-zinc-900/40 text-zinc-500 hover:border-zinc-700"
+              )}
+            >
+              <span className="block text-xs font-bold uppercase">Gemini</span>
+              <span className="block text-[10px] opacity-70 mt-1">Usa sua chave GEMINI_API_KEY do ambiente.</span>
+            </button>
+          </div>
+          {isGenerating && statusMessage && (
+            <p className="text-xs text-zinc-400 text-center">{statusMessage}</p>
+          )}
         </section>
 
         {/* Action Button */}
