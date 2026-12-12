@@ -17,9 +17,17 @@ export interface ComposeParams {
 }
 
 export async function generateComposedImage(params: ComposeParams): Promise<string> {
-  // AVISO DE SEGURANÇA: A chave da API foi inserida diretamente no código a pedido do usuário para fins de teste/demo.
-  // Em produção, NUNCA exponha sua chave no código do cliente (frontend).
-  const apiKey = process.env.API_KEY || process.env.GEMINI_API_KEY || "AIzaSyAlTZhQwPKrNhDX8UQ1rvteej3ge9eknHo";
+  // A chave vem apenas do ambiente (.env.local / variaveis do deploy).
+  // Nunca escreva uma chave real neste arquivo: o repositorio e publico.
+  // Atencao: em producao, uma chave usada no frontend continua visivel no
+  // bundle do navegador. O caminho seguro e chamar a API por um servidor
+  // proprio (backend/proxy) que guarde a chave fora do cliente.
+  const apiKey = process.env.API_KEY || process.env.GEMINI_API_KEY;
+  if (!apiKey) {
+    throw new Error(
+      "Chave de API do Gemini nao configurada. Defina GEMINI_API_KEY no arquivo .env.local."
+    );
+  }
   const ai = new GoogleGenAI({ apiKey });
   
   const parts: any[] = [];
